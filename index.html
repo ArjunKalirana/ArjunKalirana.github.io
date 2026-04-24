@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Catch the Commits — Arjun's Arcade</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0d1117;display:flex;flex-direction:column;align-items:center;
+       justify-content:center;min-height:100vh;font-family:'Fira Code',monospace;color:#e6edf3;padding:20px}
+  h2{color:#FFB000;font-size:20px;margin-bottom:6px;letter-spacing:1px}
+  #score{font-size:15px;color:#58a6ff;margin-bottom:10px;font-family:monospace}
+  canvas{border:1px solid #21262d;border-radius:10px;background:#161b22;max-width:100%}
+  #info{margin-top:10px;font-size:12px;color:#8b949e;text-align:center;line-height:1.8}
+  a{color:#FFB000;text-decoration:none}
+</style>
+</head>
+<body>
+<h2>⚡ CATCH THE COMMITS</h2>
+<div id="score">score: 0 | lives: ❤ ❤ ❤</div>
+<canvas id="c" width="600" height="320"></canvas>
+<div id="info">
+  click canvas to start · ← → arrow keys or tap left/right to move<br>
+  catch <b style="color:#58a6ff">● commits</b> +10 &nbsp;|&nbsp;
+  grab <b style="color:#FFB000">⚡ bonuses</b> +20 &nbsp;|&nbsp;
+  dodge <b style="color:#f85149">🐛 bugs</b> -15<br><br>
+  built by <a href="https://github.com/ArjunKalirana">@ArjunKalirana</a>
+</div>
+<script>
+var c=document.getElementById('c'),ctx=c.getContext('2d');
+var W=c.width,H=c.height;
+var p={x:W/2-30,y:H-30,w:60,h:10,spd:0};
+var items=[],score=0,lives=3,run=false,frame=0,hi=0;
+var types=[{l:'●',col:'#58a6ff',pt:10},{l:'⚡',col:'#FFB000',pt:20},{l:'🐛',col:'#f85149',pt:-15}];
+function drawIdle(){ctx.clearRect(0,0,W,H);ctx.fillStyle='#8b949e';ctx.font='15px monospace';ctx.textAlign='center';ctx.fillText('click or tap to start',W/2,H/2);}
+function loop(){
+  if(!run)return;frame++;
+  ctx.clearRect(0,0,W,H);
+  p.x=Math.max(0,Math.min(W-p.w,p.x+p.spd));
+  ctx.fillStyle='#FFB000';ctx.shadowColor='#FFB000';ctx.shadowBlur=8;
+  ctx.beginPath();ctx.roundRect(p.x,p.y,p.w,p.h,5);ctx.fill();
+  ctx.shadowBlur=0;
+  if(frame%48===0){var ti=Math.random()<0.22?2:Math.random()<0.45?1:0;items.push({x:15+Math.random()*(W-30),y:-24,vy:2.2+score/160,t:types[ti]});}
+  items=items.filter(function(it){
+    it.y+=it.vy;
+    ctx.font='18px serif';ctx.textAlign='center';ctx.fillStyle=it.t.col;
+    ctx.fillText(it.t.l==='●'?'●':it.t.l,it.x,it.y);
+    if(it.y>H)return false;
+    if(it.x>p.x-10&&it.x<p.x+p.w+10&&it.y>p.y-5&&it.y<p.y+p.h+5){
+      score=Math.max(0,score+it.t.pt);hi=Math.max(hi,score);
+      if(it.t.pt<0){lives--;if(lives<=0){run=false;gameOver();}}
+      document.getElementById('score').textContent='score: '+score+' | lives: '+'❤ '.repeat(lives)+'| best: '+hi;
+      return false;
+    }
+    return true;
+  });
+  ctx.fillStyle='#8b949e';ctx.font='10px monospace';ctx.textAlign='left';
+  ctx.fillText('best: '+hi,6,16);
+  requestAnimationFrame(loop);
+}
+function gameOver(){
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#e6edf3';ctx.font='22px monospace';ctx.textAlign='center';
+  ctx.fillText('GAME OVER',W/2,H/2-18);
+  ctx.fillStyle='#FFB000';ctx.font='15px monospace';
+  ctx.fillText('score: '+score+'  |  best: '+hi,W/2,H/2+12);
+  ctx.fillStyle='#8b949e';ctx.font='12px monospace';
+  ctx.fillText('refresh to play again',W/2,H/2+42);
+}
+c.addEventListener('click',function(){if(!run){run=true;score=0;lives=3;items=[];frame=0;document.getElementById('score').textContent='score: 0 | lives: ❤ ❤ ❤';loop();}});
+document.addEventListener('keydown',function(e){if(e.key==='ArrowLeft')p.spd=-5.5;if(e.key==='ArrowRight')p.spd=5.5;});
+document.addEventListener('keyup',function(e){if(e.key==='ArrowLeft'||e.key==='ArrowRight')p.spd=0;});
+c.addEventListener('touchstart',function(e){e.preventDefault();if(!run){run=true;score=0;lives=3;items=[];frame=0;loop();return;}p.spd=e.touches[0].clientX<c.getBoundingClientRect().left+c.width/2?-5.5:5.5;},{passive:false});
+c.addEventListener('touchend',function(){p.spd=0;},{passive:true});
+drawIdle();
+</script>
+</body>
+</html>
